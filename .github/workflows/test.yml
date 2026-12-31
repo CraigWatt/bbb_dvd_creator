@@ -1,0 +1,38 @@
+name: DVD tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  author:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg dvdauthor shellcheck
+      - name: Install macOS tools
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg dvdauthor shellcheck
+      - name: Check Bash
+        run: |
+          bash -n bbb_dvd_creator.sh
+          shellcheck bbb_dvd_creator.sh
+      - name: Author and decode test DVDs
+        env:
+          BBB_FULL: '1'
+        run: python3 tests/test_dvd.py
